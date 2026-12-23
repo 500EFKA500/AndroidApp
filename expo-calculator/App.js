@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useReducer } from 'react';
 import { SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { formatNumber, initialState, operators, pressKey } from './calculator.mjs';
 
 const rows = [
   ['AC', '⌫', '÷'],
@@ -8,67 +10,8 @@ const rows = [
   ['1', '2', '3', '+'],
   ['0', '.', '='],
 ];
-const operators = ['+', '−', '×', '÷'];
-
-function calculate(a, b, operator) {
-  switch (operator) {
-    case '+': return a + b;
-    case '−': return a - b;
-    case '×': return a * b;
-    case '÷': return b === 0 ? null : a / b;
-    default: return b;
-  }
-}
-
 export default function App() {
-  const [display, setDisplay] = useState('0');
-  const [first, setFirst] = useState(null);
-  const [operator, setOperator] = useState(null);
-  const [waiting, setWaiting] = useState(false);
-  const [finished, setFinished] = useState(false);
-
-  function press(key) {
-    if (key === 'AC') {
-      setDisplay('0'); setFirst(null); setOperator(null); setWaiting(false); setFinished(false);
-      return;
-    }
-    if (key === '⌫') {
-      if (waiting || display === 'Ошибка') return;
-      setDisplay(display.length <= 1 || (display.length === 2 && display[0] === '-') ? '0' : display.slice(0, -1));
-      return;
-    }
-    if (operators.includes(key)) {
-      if (display === 'Ошибка') return;
-      let value = Number(display);
-      if (operator && !waiting) {
-        value = calculate(first, value, operator);
-        if (value === null || !Number.isFinite(value)) {
-          setDisplay('Ошибка'); setFirst(null); setOperator(null); setWaiting(false); return;
-        }
-        value = Number(value.toPrecision(12));
-        setDisplay(String(value));
-      }
-      setFirst(value); setOperator(key); setWaiting(true); setFinished(false);
-      return;
-    }
-    if (key === '=') {
-      if (!operator || waiting || display === 'Ошибка') return;
-      const result = calculate(first, Number(display), operator);
-      setDisplay(result === null || !Number.isFinite(result) ? 'Ошибка' : String(Number(result.toPrecision(12))));
-      setFirst(null); setOperator(null); setWaiting(false); setFinished(true);
-      return;
-    }
-    const reset = waiting || finished || display === 'Ошибка';
-    if (key === '.') {
-      if (reset) setDisplay('0.');
-      else if (!display.includes('.')) setDisplay(display + '.');
-    } else if (reset || display === '0') {
-      setDisplay(key);
-    } else if (display.length < 15) {
-      setDisplay(display + key);
-    }
-    setWaiting(false); setFinished(false);
-  }
+  const [state, press] = useReducer(pressKey, initialState);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -76,8 +19,8 @@ export default function App() {
       <View style={styles.container}>
         <Text style={styles.title}>Калькулятор</Text>
         <View style={styles.screen}>
-          <Text style={styles.expression}>{operator ? `${first} ${operator}` : ' '}</Text>
-          <Text style={styles.display} numberOfLines={1} adjustsFontSizeToFit>{display.replace('.', ',')}</Text>
+          <Text style={styles.expression}>{state.expression || ' '}</Text>
+          <Text style={styles.display} numberOfLines={1} adjustsFontSizeToFit>{formatNumber(state.display)}</Text>
         </View>
         <View style={styles.keyboard}>
           {rows.map((row, rowIndex) => (
