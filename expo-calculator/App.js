@@ -1,60 +1,101 @@
 import React, { useReducer } from 'react';
-import { SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatNumber, initialState, operators, pressKey } from './calculator.mjs';
 
 const rows = [
-  ['AC', '⌫', '÷'],
+  ['AC', '±', '%', '÷'],
   ['7', '8', '9', '×'],
   ['4', '5', '6', '−'],
   ['1', '2', '3', '+'],
-  ['0', '.', '='],
+  ['0', '.', '⌫', '='],
 ];
+
+const buttonLabels = {
+  AC: 'Очистить',
+  '±': 'Изменить знак',
+  '%': 'Разделить на сто',
+  '⌫': 'Удалить последнюю цифру',
+  '.': 'Запятая',
+  '÷': 'Разделить',
+  '×': 'Умножить',
+  '−': 'Вычесть',
+  '+': 'Прибавить',
+  '=': 'Равно',
+};
+
 export default function App() {
   const [state, press] = useReducer(pressKey, initialState);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#111827" />
-      <View style={styles.container}>
-        <Text style={styles.title}>Калькулятор</Text>
-        <View style={styles.screen}>
-          <Text style={styles.expression}>{state.expression || ' '}</Text>
-          <Text style={styles.display} numberOfLines={1} adjustsFontSizeToFit>{formatNumber(state.display)}</Text>
+    <SafeAreaProvider style={styles.safe}>
+      <StatusBar style="light" />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.container}>
+          <Text style={styles.title}>Калькулятор</Text>
+          <View style={styles.screen}>
+            <Text style={styles.expression} numberOfLines={1} adjustsFontSizeToFit>
+              {state.expression || ' '}
+            </Text>
+            <Text style={styles.display} accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit>
+              {formatNumber(state.display)}
+            </Text>
+            {state.error ? <Text style={styles.error}>{state.error}</Text> : null}
+          </View>
+          <View style={styles.keyboard}>
+            {rows.map((row) => (
+              <View style={styles.row} key={row[0]}>
+                {row.map((key) => {
+                  const isOperator = operators.includes(key);
+                  return (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityLabel={buttonLabels[key] || key}
+                      onPress={() => press(key)}
+                      style={({ pressed }) => [
+                        styles.button,
+                        isUtilityKey(key) && styles.utility,
+                        isOperator && styles.operator,
+                        state.operator === key && styles.selected,
+                        key === '=' && styles.equals,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.buttonText}>{key === '.' ? ',' : key}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
         </View>
-        <View style={styles.keyboard}>
-          {rows.map((row, rowIndex) => (
-            <View style={styles.row} key={rowIndex}>
-              {row.map((key) => {
-                const isOperator = operators.includes(key);
-                return (
-                  <TouchableOpacity key={key} accessibilityRole="button" accessibilityLabel={key} onPress={() => press(key)}
-                    style={[styles.button, (key === 'AC' || (key === '0')) && styles.wide, (key === 'AC' || key === '⌫') && styles.utility, isOperator && styles.operator, key === '=' && styles.equals]}>
-                    <Text style={styles.buttonText}>{key === '.' ? ',' : key}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          ))}
-        </View>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
+}
+
+function isUtilityKey(key) {
+  return ['AC', '±', '%', '⌫'].includes(key);
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#111827' },
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  container: { flex: 1, paddingHorizontal: 18, paddingVertical: 16, maxWidth: 520, width: '100%', alignSelf: 'center' },
   title: { color: '#94a3b8', fontSize: 17, fontWeight: '600', letterSpacing: 0.5 },
-  screen: { flex: 1, justifyContent: 'flex-end', alignItems: 'flex-end', paddingBottom: 28 },
-  expression: { color: '#94a3b8', fontSize: 22, minHeight: 32 },
-  display: { color: '#f8fafc', fontSize: 64, fontWeight: '300' },
-  keyboard: { gap: 10 },
-  row: { flexDirection: 'row', gap: 10 },
-  button: { flex: 1, height: 68, borderRadius: 18, backgroundColor: '#273449', alignItems: 'center', justifyContent: 'center' },
-  wide: { flex: 2, marginRight: 0 },
+  screen: { flex: 1, justifyContent: 'flex-end', alignItems: 'stretch', paddingBottom: 20 },
+  expression: { color: '#94a3b8', fontSize: 22, minHeight: 32, textAlign: 'right' },
+  display: { color: '#f8fafc', fontSize: 60, fontWeight: '300', textAlign: 'right', fontVariant: ['tabular-nums'] },
+  error: { color: '#fca5a5', textAlign: 'right', fontSize: 15 },
+  keyboard: { gap: 8, flex: 2, minHeight: 248, maxHeight: 382 },
+  row: { flex: 1, flexDirection: 'row', gap: 8 },
+  button: { flex: 1, borderRadius: 16, backgroundColor: '#273449', alignItems: 'center', justifyContent: 'center' },
   utility: { backgroundColor: '#475569' },
   operator: { backgroundColor: '#2563eb' },
-  equals: { backgroundColor: '#10b981' },
+  selected: { backgroundColor: '#1e40af', borderWidth: 2, borderColor: '#93c5fd' },
+  equals: { backgroundColor: '#047857' },
+  pressed: { opacity: 0.72 },
   buttonText: { color: '#ffffff', fontSize: 27, fontWeight: '500' },
 });
