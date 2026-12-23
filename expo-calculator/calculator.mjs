@@ -72,7 +72,7 @@ export function pressKey(state, key) {
 
   if (key === '⌫') {
     if (state.error || state.waiting || state.finished) return state;
-    const shortened = state.display.slice(0, -1);
+    const shortened = state.display.includes('e') ? '' : state.display.slice(0, -1);
     return { ...state, display: shortened && shortened !== '-' ? shortened : '0' };
   }
 
